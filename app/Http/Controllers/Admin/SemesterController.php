@@ -16,8 +16,15 @@ use Illuminate\Validation\ValidationException;
 
 class SemesterController extends Controller
 {
+    /** The semester tools delete all clients — restrict them to the owner only. */
+    private function authorizeOwner(): void
+    {
+        abort_unless(auth()->user()?->isOwner(), 403, 'Khusus pemilik.');
+    }
+
     public function index()
     {
+        $this->authorizeOwner();
         $active = Period::active();
         $periods = Period::orderByDesc('id')->get();
         $clientCount = User::where('role', 'client')->count();
@@ -31,6 +38,7 @@ class SemesterController extends Controller
 
     public function open(Request $request)
     {
+        $this->authorizeOwner();
         $data = $this->validateConfirmation($request, ['label' => 'required|string|max:255']);
 
         $paths = DB::transaction(function () use ($data) {
@@ -59,6 +67,7 @@ class SemesterController extends Controller
 
     public function purgeClients(Request $request)
     {
+        $this->authorizeOwner();
         $this->validateConfirmation($request);
 
         $paths = DB::transaction(function () {
