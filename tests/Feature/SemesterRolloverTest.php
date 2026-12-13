@@ -102,4 +102,23 @@ class SemesterRolloverTest extends TestCase
         $this->actingAs($client)->post('/admin/semester/purge-clients', ['confirm' => 'HAPUS SEMUA CLIENT'])->assertForbidden();
         $this->assertDatabaseHas('users', ['id' => $client->id, 'role' => 'client']);
     }
+
+    public function test_semester_is_owner_only_not_every_admin(): void
+    {
+        $owner = $this->admin(); // first admin = owner
+        $other = User::create(['name' => 'Admin 2', 'nomor_hp' => '081200000077', 'role' => 'admin', 'status' => 'approved', 'password' => self::PASSWORD]);
+        $this->client('081200000006');
+
+        $this->assertTrue($owner->isOwner());
+        $this->assertFalse($other->fresh()->isOwner());
+
+        // A second admin cannot see or trigger the semester tools.
+        $this->asAdmin($other)->get('/admin/semester')->assertForbidden();
+        $this->asAdmin($other)->post('/admin/semester/open', ['label' => 'X', 'confirm' => 'HAPUS SEMUA CLIENT'])->assertForbidden();
+        $this->asAdmin($other)->post('/admin/semester/purge-clients', ['confirm' => 'HAPUS SEMUA CLIENT'])->assertForbidden();
+        $this->assertSame(1, User::where('role', 'client')->count()); // nothing deleted
+
+        // The owner still can.
+        $this->asAdmin($owner)->get('/admin/semester')->assertOk();
+    }
 }

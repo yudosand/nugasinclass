@@ -88,4 +88,20 @@ class User extends Authenticatable
     {
         return $this->profile && $this->profile->is_onboarding_completed;
     }
+
+    /** The owner is the founding admin (oldest admin account). */
+    public function isOwner(): bool
+    {
+        return $this->role === 'admin' && $this->id !== null && $this->id === static::ownerId();
+    }
+
+    public static function ownerId(): ?int
+    {
+        if (app()->has('user.owner_id')) {
+            return app('user.owner_id');
+        }
+        $id = static::where('role', 'admin')->orderBy('id')->value('id');
+        app()->instance('user.owner_id', $id);
+        return $id;
+    }
 }

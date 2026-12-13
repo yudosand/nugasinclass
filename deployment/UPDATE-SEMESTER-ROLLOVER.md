@@ -10,6 +10,10 @@ Rilis ini **menambah migration** (`periods` + kolom `period_id` di `client_cours
 2. Migration bersifat **menambah** (tabel + kolom) dan di-backfill ke satu periode awal (nama otomatis mengikuti bulan, mis. "2026/2027 Ganjil"). Tidak ada data yang dihapus. Bisa di-rollback dengan `php artisan migrate:rollback` bila perlu.
 3. Untuk migration berisiko di masa depan, ambil snapshot DB (CloudPanel) sebelum merge sebagai pengaman tambahan.
 
+## Akses
+
+Menu **Semester** dan kedua aksinya (buka semester / hapus client) **hanya bisa diakses oleh owner** = admin tertua (akun admin dengan id terkecil). Admin lain tidak melihat menunya dan mendapat 403 bila mencoba mengaksesnya langsung. Tidak perlu kolom/migration baru — owner ditentukan dinamis.
+
 ## Cara pakai
 
 - **Buka semester baru:** menu **🗓️ Semester** → isi nama periode → ketik `BUKA SEMESTER BARU` untuk konfirmasi → **Buka Semester Baru**. Semua client direset; mereka daftar & bayar ulang seperti biasa. Input matkul tetap lewat admin seperti sebelumnya (otomatis masuk periode aktif).
