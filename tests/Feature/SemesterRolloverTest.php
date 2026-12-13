@@ -34,80 +34,72 @@ class SemesterRolloverTest extends TestCase
         return $this->actingAs($admin)->withSession(['password_hash_web' => $admin->password]);
     }
 
-    public function test_opening_new_semester_archives_data_and_resets_only_clients(): void
+    public function test_opening_new_semester_deletes_clients_and_opens_a_new_period(): void
     {
         $admin = $this->admin();
-        $client = $this->client('081200000001');
+        $this->client('081200000001');
+        $this->client('081200000002');
         $oldPeriodId = Period::activeId();
-
-        $this->assertSame(1, ClientCourse::count()); // visible in the active period
 
         $this->asAdmin($admin)->post('/admin/semester/open', [
             'label' => '2026/2027 Genap',
-            'confirm' => 'BUKA SEMESTER BARU',
+            'confirm' => 'HAPUS SEMUA CLIENT',
         ])->assertRedirect(route('admin.semester.index'))->assertSessionHasNoErrors();
 
         Period::flushActive();
 
-        // New active period opened, old one archived (closed).
-        $newPeriod = Period::active();
-        $this->assertNotNull($newPeriod);
-        $this->assertSame('2026/2027 Genap', $newPeriod->label);
-        $this->assertNotSame($oldPeriodId, $newPeriod->id);
+        // New active period opened, old one archived.
+        $new = Period::active();
+        $this->assertNotNull($new);
+        $this->assertSame('2026/2027 Genap', $new->label);
+        $this->assertNotSame($oldPeriodId, $new->id);
         $this->assertNotNull(Period::find($oldPeriodId)->closed_at);
 
-        // Client must re-register & re-pay.
-        $client->refresh();
-        $this->assertSame('pending_payment', $client->status);
-        $this->assertFalse((bool) $client->profile->is_onboarding_completed);
+        // All clients are gone, along with their academic data.
+        $this->assertSame(0, User::where('role', 'client')->count());
+        $this->assertSame(0, ClientCourse::withoutGlobalScope(ActivePeriodScope::class)->count());
+        $this->assertSame(0, ClientProfile::count());
 
         // Admin is untouched.
-        $admin->refresh();
-        $this->assertSame('approved', $admin->status);
-
-        // Old course is archived: hidden from the active period, but still in the database.
-        $this->assertSame(0, ClientCourse::count());
-        $this->assertSame(1, ClientCourse::withoutGlobalScope(ActivePeriodScope::class)->count());
+        $this->assertDatabaseHas('users', ['id' => $admin->id, 'status' => 'approved', 'role' => 'admin']);
     }
 
-    public function test_opening_requires_exact_confirmation_phrase(): void
+    public function test_purge_clients_deletes_clients_without_opening_a_period(): void
     {
         $admin = $this->admin();
-        $client = $this->client('081200000002');
+        $this->client('081200000003');
+        $periodsBefore = Period::count();
+
+        $this->asAdmin($admin)->post('/admin/semester/purge-clients', [
+            'confirm' => 'HAPUS SEMUA CLIENT',
+        ])->assertRedirect(route('admin.semester.index'))->assertSessionHasNoErrors();
+
+        $this->assertSame(0, User::where('role', 'client')->count());
+        $this->assertSame($periodsBefore, Period::count()); // no new period
+    }
+
+    public function test_destructive_actions_require_exact_confirmation_phrase(): void
+    {
+        $admin = $this->admin();
+        $client = $this->client('081200000004');
 
         $this->asAdmin($admin)->post('/admin/semester/open', [
-            'label' => '2026/2027 Genap',
-            'confirm' => 'buka',
+            'label' => '2026/2027 Genap', 'confirm' => 'hapus',
+        ])->assertSessionHasErrors('confirm');
+        $this->asAdmin($admin)->post('/admin/semester/purge-clients', [
+            'confirm' => 'oops',
         ])->assertSessionHasErrors('confirm');
 
         // Nothing changed.
-        $this->assertSame('approved', $client->fresh()->status);
+        $this->assertDatabaseHas('users', ['id' => $client->id, 'role' => 'client']);
         $this->assertSame(1, Period::count());
     }
 
-    public function test_admin_can_view_archived_period_after_reset(): void
+    public function test_semester_actions_are_admin_only(): void
     {
-        $admin = $this->admin();
-        $client = $this->client('081200000004'); // creates course "Kalkulus" in the active period
-        $oldPeriodId = Period::activeId();
-
-        $this->asAdmin($admin)->post('/admin/semester/open', [
-            'label' => '2026/2027 Genap',
-            'confirm' => 'BUKA SEMESTER BARU',
-        ])->assertRedirect();
-        Period::flushActive();
-
-        // The new active period has no courses yet.
-        $this->asAdmin($admin)->get('/admin/semester/'.Period::activeId())->assertOk()->assertDontSee('Kalkulus');
-
-        // The archived period still shows last semester's data to the admin (read-only).
-        $this->asAdmin($admin)->get('/admin/semester/'.$oldPeriodId)
-            ->assertOk()->assertSee('Kalkulus')->assertSee($client->name);
-    }
-
-    public function test_semester_page_is_admin_only(): void
-    {
-        $client = $this->client('081200000003');
+        $client = $this->client('081200000005');
         $this->actingAs($client)->get('/admin/semester')->assertForbidden();
+        $this->actingAs($client)->post('/admin/semester/purge-clients', ['confirm' => 'HAPUS SEMUA CLIENT'])->assertForbidden();
+        $this->assertDatabaseHas('users', ['id' => $client->id, 'role' => 'client']);
     }
 }
