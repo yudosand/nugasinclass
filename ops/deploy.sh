@@ -78,6 +78,28 @@ done
 "$PHP" artisan view:clear
 "$PHP" "$STAGE/verify-release.php" "$APP"
 sha256sum --check --status "$BACKUP/preserved.sha256"
+# Database migrations run inside the maintenance window, after config is cached so
+# credentials are available and before the app is brought back up. A best-effort
+# dump is kept next to the code backup; a failing migration trips the rollback trap.
+CNF="$BACKUP/db-client.cnf"
+DBNAME=$("$PHP" -r '
+require "vendor/autoload.php";
+$app = require "bootstrap/app.php";
+$app->make(Illuminate\Contracts\Console\Kernel::class)->bootstrap();
+$c = config("database.connections.".config("database.default"));
+if (($c["driver"] ?? "") !== "mysql") { exit(0); }
+file_put_contents($argv[1], "[client]\nhost=".($c["host"]??"127.0.0.1")."\nport=".($c["port"]??3306)."\nuser=".($c["username"]??"")."\npassword=\"".addcslashes($c["password"]??"", "\"\\")."\"\n");
+chmod($argv[1], 0600);
+echo $c["database"] ?? "";
+' "$CNF")
+if [[ -n "$DBNAME" ]] && command -v mysqldump >/dev/null 2>&1; then
+  if ! mysqldump --defaults-extra-file="$CNF" --single-transaction --quick --no-tablespaces --routines --triggers "$DBNAME" | gzip -c > "$BACKUP/database.sql.gz"; then
+    echo "WARNING: database backup failed; continuing with migration (migration is additive and reversible)." >&2
+    rm -f "$BACKUP/database.sql.gz"
+  fi
+fi
+rm -f "$CNF"
+"$PHP" artisan migrate --force
 "$PHP" artisan up
 for route in /up / /login /simulasi; do
   curl --fail --silent --show-error --retry 3 --retry-delay 2 --max-time 20 "https://nugasinclass.web.id$route" -o /dev/null

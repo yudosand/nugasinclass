@@ -31,9 +31,7 @@ class CashSplitController extends Controller
         $data = $request->validate(['draft_key' => 'required|uuid', 'confirmed' => 'accepted', 'current_password' => 'required|current_password']);
         $draft = $request->session()->get('cash_split_draft');
         abort_unless($draft && $draft['order_id'] === $id && hash_equals($draft['key'], $data['draft_key']), 409, 'Buat pratinjau koreksi baru.');
-        if (!empty($draft['plan']['negative_exception'])) $request->validate(['confirmed_laila_debt' => 'accepted']);
         CashSplitCorrection::ensure();
-        CashSplitCorrection::prepareLailaDebtColumn($draft);
         CashSplitCorrection::commit($draft, $request->user());
         $request->session()->forget('cash_split_draft');
         return redirect()->route('admin.orders.show', $id)->with('success', 'Pembagian order dan saldo Cuanin sudah dikoreksi. Pembayaran berikutnya memakai penerima baru. Total kas tidak berubah.');

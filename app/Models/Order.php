@@ -18,12 +18,28 @@ class Order extends Model
         'payment_proof',
         'payment_date',
         'notes',
+        'period_id',
     ];
 
     protected $casts = [
         'payment_date' => 'datetime',
         'amount' => 'decimal:2',
     ];
+
+    protected static function booted(): void
+    {
+        // Tag each order with the active period; admin/settlement queries stay unscoped.
+        static::creating(function (Order $order) {
+            if ($order->period_id === null) {
+                $order->period_id = \App\Models\Period::activeId();
+            }
+        });
+    }
+
+    public function period()
+    {
+        return $this->belongsTo(Period::class);
+    }
 
     public function user()
     {

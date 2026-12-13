@@ -75,6 +75,7 @@
               <a class="nav-link {{ request()->routeIs('admin.clients*') ? 'active' : 'text-body' }}" href="{{ route('admin.clients.index') }}">
                 👥 Clients
               </a>
+              <a class="nav-link {{ request()->routeIs('admin.semester*') ? 'active' : 'text-body' }}" href="{{ route('admin.semester.index') }}">🗓️ Semester</a>
               <a class="nav-link {{ request()->routeIs('admin.admins*') ? 'active' : 'text-body' }}" href="{{ route('admin.admins.index') }}">🛡️ Daftar Admin</a>
               <a class="nav-link {{ request()->routeIs('admin.marketing.*') ? 'active' : 'text-body' }}" href="{{ route('admin.marketing.index') }}">🤝 Daftar Marketing</a>
               <a class="nav-link {{ request()->routeIs('admin.study-users.*') ? 'active' : 'text-body' }}" href="{{ route('admin.study-users.index') }}">🧑‍🎓 Daftar Pengguna</a>
