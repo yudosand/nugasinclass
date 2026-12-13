@@ -1,6 +1,6 @@
 # Semester (tutup buku) + pembagian Cuanin seragam
 
-Fitur per-semester: data akademik (matkul & progres) dan order kini terikat ke **periode**. Admin bisa **Buka Semester Baru** untuk menutup buku — periode lama diarsipkan (tetap bisa dilihat admin, tidak oleh client), dan **hanya client** (role `client`) direset ke status belum bayar + onboarding ulang supaya daftar & bayar lagi. Admin, marketing, serta pengguna Study Tracker / Simulasi UAS tidak tersentuh. Pengecualian saldo minus khusus Laila dihapus; aturan koreksi pembagian kini seragam (tidak boleh membuat saldo di bawah yang ditahan). Pembagian rata ke semua admin aktif dan komisi referral 10% tidak berubah.
+Fitur per-semester. Admin **Buka Semester Baru** untuk menutup buku: periode lama diarsipkan (sebagai catatan tanggal) dan **semua akun client (role `client`) DIHAPUS** beserta data akademiknya (matkul & progres), sehingga tiap semester mereka **mendaftar ulang dari awal seperti client baru** (nomor HP jadi bebas lagi). **Riwayat keuangan/Cuanin tetap tersimpan** (settlement, entries, konversi referral tidak ikut terhapus — sesuai desain hapus-client yang sudah ada). Admin, marketing, serta pengguna Study Tracker / Simulasi UAS tidak tersentuh. Ada juga aksi **"Hapus semua akun client"** (tanpa buka periode) untuk membersihkan sisa client. Kedua aksi butuh konfirmasi ketik `HAPUS SEMUA CLIENT` dan bersifat **permanen**. Pengecualian saldo minus khusus Laila dihapus; aturan koreksi pembagian kini seragam (tidak boleh membuat saldo di bawah yang ditahan). Pembagian rata ke semua admin aktif dan komisi referral 10% tidak berubah.
 
 ## Deploy — otomatis (push ke `main`)
 
@@ -13,7 +13,7 @@ Rilis ini **menambah migration** (`periods` + kolom `period_id` di `client_cours
 ## Cara pakai
 
 - **Buka semester baru:** menu **🗓️ Semester** → isi nama periode → ketik `BUKA SEMESTER BARU` untuk konfirmasi → **Buka Semester Baru**. Semua client direset; mereka daftar & bayar ulang seperti biasa. Input matkul tetap lewat admin seperti sebelumnya (otomatis masuk periode aktif).
-- **Lihat semester sebelumnya:** menu Semester → tabel **Riwayat Periode** → klik periode (berlabel *Arsip*) → halaman hanya-baca berisi client, matkul, dan progres sesi 1–8 periode itu.
+- **Riwayat Periode:** menu Semester → tabel Riwayat Periode mencatat kapan tiap semester dibuka/ditutup (audit). Data akademik semester lama tidak disimpan karena client dihapus saat tutup buku; yang tersisa hanyalah riwayat keuangan/Cuanin.
 
 ## Catatan
 
