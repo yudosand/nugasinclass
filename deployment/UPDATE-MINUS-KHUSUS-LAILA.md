@@ -1,3 +1,5 @@
+> **USANG (dihapus pada rilis Semester Rollover).** Pengecualian saldo minus ini sudah dihapus dari kode. Dokumen dipertahankan sebagai catatan sejarah.
+
 # Pengecualian saldo minus — hanya koreksi Laila
 
 Pengecualian ini mengikuti persetujuan khusus pemilik: order `ORD-20260917-3WEYS`, harga Rp850.000, penerimaan Rp500.000, penerima lama kojelzs (user 1), Faisal (user 8), Indra (user 14, wallet 4), menjadi kojelzs dan Faisal saja. Pengecualian dibatasi sekali, maksimum utang Rp50.001 pada Indra, tanpa saldo ditahan. Nama dan identitas akun ikut diverifikasi. Tidak tersedia pilihan umum untuk mengizinkan minus pada order lain.
