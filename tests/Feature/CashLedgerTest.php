@@ -76,38 +76,20 @@ class CashLedgerTest extends TestCase
         return [$admins,$order];
     }
 
-    public function test_only_authorized_laila_exception_can_create_debt_and_future_credits_repay_it(): void
+    public function test_split_correction_can_never_create_a_negative_balance(): void
     {
+        // The old one-off "Laila" debt exception has been removed: the rule is now uniform
+        // for every semester — a split correction may never push a wallet below its reserved amount.
         [$admins,$order]=$this->lailaExceptionFixture();
-        $draft=$this->splitPreview($order,[1,8]);
-        $this->assertTrue($draft['plan']['negative_exception']);
-        $this->assertSame(-50001,$draft['plan']['balances'][14]['after']);
-        $this->get('/admin/orders/'.$order->id.'/split/preview')->assertSee('confirmed_laila_debt')->assertSee('Pengecualian sekali');
-        $payload=['draft_key'=>$draft['key'],'current_password'=>self::PASSWORD,'confirmed'=>1];
-        $url='/admin/orders/'.$order->id.'/split';
-        $this->post($url,$payload)->assertSessionHasErrors('confirmed_laila_debt');
-        $this->assertSame(116666,Cuanin::wallet($admins[14])->balance);
-        $this->post($url,[...$payload,'confirmed_laila_debt'=>1])->assertSessionHasNoErrors();
-        $this->assertSame(-50001,Cuanin::wallet($admins[14])->balance);
-        $this->assertSame(250000,Cuanin::wallet($admins[1])->balance);
-        $this->assertSame(250000,Cuanin::wallet($admins[8])->balance);
-        $this->assertSame(449999,(int)DB::table('cash_state')->value('balance'));
-        $this->assertSame(449999,(int)DB::table('cuanin_wallets')->sum('balance'));
-        $this->withSession(['cash_split_draft'=>$draft])->post($url,[...$payload,'confirmed_laila_debt'=>1])->assertSessionHasNoErrors();
-        $this->assertSame(1,DB::table('cuanin_entries')->where('entry_key','laila-split-indra-20261005')->count());
-        $this->asAdmin($admins[14])->get('/cuanin')->assertOk()->assertSee('Utang penyesuaian');
-        Cuanin::wallet($admins[14])->update(['bank_name'=>'Bank','account_name'=>'Indra','account_number'=>'12345678']);
-        $this->post('/cuanin/withdrawals',['amount'=>1,'request_key'=>(string)Str::uuid(),'current_password'=>self::PASSWORD])->assertSessionHasErrors('balance');
-        try { DB::transaction(fn()=>Cuanin::entry(Cuanin::wallet($admins[14]),-1,'withdrawal','forbidden-debit','No')); $this->fail('Ordinary debit allowed'); }
-        catch (\Illuminate\Validation\ValidationException $e) { $this->assertArrayHasKey('balance',$e->errors()); }
-        $this->asAdmin($admins[1]);
-        $next=$this->order(90000); $this->post('/admin/orders/'.$next->id.'/receipts',$this->receiptPayload(90000,'NEXT-1'))->assertSessionHasNoErrors();
-        $this->assertSame(-20001,Cuanin::wallet($admins[14])->balance);
-        $next=$this->order(210000); $this->post('/admin/orders/'.$next->id.'/receipts',$this->receiptPayload(210000,'NEXT-2'))->assertSessionHasNoErrors();
-        $this->assertSame(49999,Cuanin::wallet($admins[14])->balance);
+        $before=Cuanin::wallet($admins[14])->balance;
+        $this->post('/admin/orders/'.$order->id.'/split/preview', ['admin_ids'=>[1,8],'split_reason'=>'Coba potong Indra'])
+            ->assertSessionHasErrors('split');
+        // Nothing committed, balances untouched, no exception entry created.
+        $this->assertSame($before,Cuanin::wallet($admins[14])->balance);
+        $this->assertSame(0,DB::table('cuanin_entries')->where('entry_key','laila-split-indra-20261005')->count());
     }
 
-    public function test_laila_exception_rejects_other_orders_larger_debt_reserved_funds_and_reuse(): void
+    public function test_split_correction_rejects_debt_creating_cases(): void
     {
         [$admins,$order]=$this->lailaExceptionFixture();
         $url='/admin/orders/'.$order->id.'/split/preview';

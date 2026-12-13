@@ -149,6 +149,8 @@ Route::prefix('admin')->name('admin.')->middleware(['auth', AdminMiddleware::cla
     Route::get('/accounts/{id}/reset-password', [\App\Http\Controllers\Admin\AccountRecoveryController::class, 'show'])->name('accounts.reset');
     Route::post('/accounts/{id}/reset-password', [\App\Http\Controllers\Admin\AccountRecoveryController::class, 'issue'])->middleware('throttle:6,1,account-recovery:')->name('accounts.reset.issue');
     Route::get('/dashboard', [AdminDashboardController::class, 'index'])->name('dashboard');
+    Route::get('/semester', [\App\Http\Controllers\Admin\SemesterController::class, 'index'])->name('semester.index');
+    Route::post('/semester/open', [\App\Http\Controllers\Admin\SemesterController::class, 'open'])->middleware('throttle:3,1,semester-open:')->name('semester.open');
     Route::get('/cuanin/requests', [CuaninController::class, 'requests'])->name('cuanin.requests');
     Route::post('/cuanin/requests/{id}', [CuaninController::class, 'process'])->middleware('throttle:10,1,cuanin-process:')->name('cuanin.process');
     Route::post('/elearning/activate', [ElearningAccessController::class, 'activate'])->middleware('throttle:6,1,elearning-activate:')->name('elearning.activate');
