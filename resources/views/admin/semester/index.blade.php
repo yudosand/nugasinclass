@@ -70,7 +70,9 @@
                 <tbody>
                 @forelse ($periods as $period)
                     <tr>
-                        <td class="fw-semibold">{{ $period->label }}</td>
+                        <td class="fw-semibold">
+                            <a href="{{ route('admin.semester.show', $period->id) }}">{{ $period->label }}</a>
+                        </td>
                         <td>
                             @if ($period->is_active)
                                 <span class="badge bg-success">Aktif</span>

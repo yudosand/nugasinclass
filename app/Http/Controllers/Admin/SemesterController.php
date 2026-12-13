@@ -6,7 +6,9 @@ use App\Http\Controllers\Controller;
 use App\Models\ClientCourse;
 use App\Models\Order;
 use App\Models\Period;
+use App\Models\Scopes\ActivePeriodScope;
 use App\Models\User;
+use App\Support\AcademicProgressSummary;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\ValidationException;
@@ -28,6 +30,27 @@ class SemesterController extends Controller
         return view('admin.semester.index', compact(
             'active', 'periods', 'clientCount', 'activeCourses', 'activeOrders'
         ));
+    }
+
+    public function show($period)
+    {
+        $period = Period::findOrFail($period);
+
+        // Read-only archive: pull this period's courses regardless of the active-period scope.
+        $courses = ClientCourse::withoutGlobalScope(ActivePeriodScope::class)
+            ->where('period_id', $period->id)
+            ->with(['progresses', 'user:id,name,nomor_hp'])
+            ->orderBy('user_id')->orderBy('id')->get();
+
+        $clients = $courses->groupBy('user_id')->map(fn ($group) => [
+            'user' => $group->first()->user,
+            'courses' => $group,
+            'summary' => AcademicProgressSummary::forCourses($group),
+        ])->values();
+
+        $ordersCount = Order::where('period_id', $period->id)->count();
+
+        return view('admin.semester.show', compact('period', 'clients', 'ordersCount'));
     }
 
     public function open(Request $request)

@@ -15,9 +15,8 @@ class Period extends Model
         'closed_at' => 'datetime',
     ];
 
-    /** Per-request cache of the active period id. */
-    private static ?int $activeIdCache = null;
-    private static bool $activeIdResolved = false;
+    /** Container key for the per-request cached active period id (resets between test apps). */
+    private const CACHE_KEY = 'period.active_id';
 
     public function courses()
     {
@@ -32,21 +31,20 @@ class Period extends Model
 
     public static function activeId(): ?int
     {
-        if (static::$activeIdResolved) {
-            return static::$activeIdCache;
+        if (app()->has(self::CACHE_KEY)) {
+            return app(self::CACHE_KEY);
         }
-        static::$activeIdResolved = true;
         // Guard for boot/migration/test states where the table may not exist yet.
-        static::$activeIdCache = Schema::hasTable('periods')
+        $id = Schema::hasTable('periods')
             ? static::where('is_active', true)->orderByDesc('id')->value('id')
             : null;
-        return static::$activeIdCache;
+        app()->instance(self::CACHE_KEY, $id);
+        return $id;
     }
 
     /** Clear the cached active id (call after opening/closing a period in-request). */
     public static function flushActive(): void
     {
-        static::$activeIdResolved = false;
-        static::$activeIdCache = null;
+        app()->forgetInstance(self::CACHE_KEY);
     }
 }

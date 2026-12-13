@@ -85,6 +85,26 @@ class SemesterRolloverTest extends TestCase
         $this->assertSame(1, Period::count());
     }
 
+    public function test_admin_can_view_archived_period_after_reset(): void
+    {
+        $admin = $this->admin();
+        $client = $this->client('081200000004'); // creates course "Kalkulus" in the active period
+        $oldPeriodId = Period::activeId();
+
+        $this->asAdmin($admin)->post('/admin/semester/open', [
+            'label' => '2026/2027 Genap',
+            'confirm' => 'BUKA SEMESTER BARU',
+        ])->assertRedirect();
+        Period::flushActive();
+
+        // The new active period has no courses yet.
+        $this->asAdmin($admin)->get('/admin/semester/'.Period::activeId())->assertOk()->assertDontSee('Kalkulus');
+
+        // The archived period still shows last semester's data to the admin (read-only).
+        $this->asAdmin($admin)->get('/admin/semester/'.$oldPeriodId)
+            ->assertOk()->assertSee('Kalkulus')->assertSee($client->name);
+    }
+
     public function test_semester_page_is_admin_only(): void
     {
         $client = $this->client('081200000003');
